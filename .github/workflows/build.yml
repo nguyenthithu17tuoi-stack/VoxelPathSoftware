@@ -29,6 +29,10 @@ jobs:
           echo "$D" > proj_dir.txt
           sed -i 's/^yarn_mappings=.*/yarn_mappings=1.21.11+build.4/; s/^loader_version=.*/loader_version=0.18.4/; s/^fabric_version=.*/fabric_version=0.141.1+1.21.11/' "$D/gradle.properties"
           cat "$D/gradle.properties"
+          V=$(find "$D" -name VpsClient.java | head -1)
+          sed -i 's#cam\.getPos()#cam.getCameraPos()#' "$V"
+          sed -i 's#double a = world\.getSkyAngle(1\.0f) \* Math\.PI \* 2\.0;#double vd = (world.getTime() / 24000.0 - 0.25) % 1.0; if (vd < 0) vd += 1.0; double a = (vd * 2.0 + (0.5 - Math.cos(vd * Math.PI) / 2.0)) / 3.0 * Math.PI * 2.0;#' "$V"
+          grep -n "getCameraPos\|double vd" "$V"
       - name: Build
         run: |
           cd "$(cat proj_dir.txt)"
