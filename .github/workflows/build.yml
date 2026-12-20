@@ -1,0 +1,41 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.0
+      - name: Giai nen source va sua phien ban
+        run: |
+          mkdir -p work
+          for f in *.zip *.jar; do
+            [ -f "$f" ] || continue
+            rm -rf work/*
+            unzip -q -o "$f" -d work || continue
+            if find work -name build.gradle | grep -q .; then echo "Dung: $f"; break; fi
+          done
+          B=$(find work -name build.gradle | head -1)
+          [ -n "$B" ] || { echo "Khong tim thay build.gradle trong file zip/jar o goc repo"; exit 1; }
+          D=$(dirname "$B")
+          echo "$D" > proj_dir.txt
+          sed -i 's/^yarn_mappings=.*/yarn_mappings=1.21.11+build.4/; s/^loader_version=.*/loader_version=0.18.4/; s/^fabric_version=.*/fabric_version=0.141.1+1.21.11/' "$D/gradle.properties"
+          cat "$D/gradle.properties"
+      - name: Build
+        run: |
+          cd "$(cat proj_dir.txt)"
+          gradle build --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoxelPathSoftware-jar
+          path: |
+            work/**/build/libs/*.jar
+            !work/**/build/libs/*-sources.jar
